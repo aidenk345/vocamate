@@ -2,13 +2,13 @@
   "id": "./",
   "name": "VocaMate 영어 단어장",
   "short_name": "VocaMate",
-  "description": "영어 단어를 저장하고 퀴즈와 오답 복습으로 암기하는 단어장",
+  "description": "영어 단어를 저장하고 간격 반복으로 효율적으로 복습하는 단어장",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f4f6fb",
-  "theme_color": "#3157d5",
+  "theme_color": "#263b73",
   "icons": [
     {
       "src": "icons/icon-192.png",
