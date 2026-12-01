@@ -1,1 +1,1 @@
-window.VOCAMATE_CONFIG = { url: 'https://YOUR_PROJECT.supabase.co', key: 'YOUR_PUBLISHABLE_KEY' };
+window.VOCAMATE_CONFIG = { url: 'https://cxsautlraddqrmctceyh.supabase.co/rest/v1/', key: 'sb_publishable_b853t5I8xMowJPbhRVIpow_T8MPGyVH ' };
