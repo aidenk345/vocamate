@@ -36,14 +36,16 @@ button{cursor:pointer;font:inherit}.primary{background:#263b73;color:#fff;border
 .choice{display:block;width:100%;text-align:left;padding:14px;margin:8px 0;border:1px solid #e0e5ef;border-radius:12px;background:#fff;color:#24314d}.choice:disabled{opacity:.75}.feedback{padding:12px;border-radius:12px;margin-top:10px;font-size:14px}.good{background:#eaf7ef;color:#176b38}.bad{background:#fff1f1;color:#a52c35}
 footer{text-align:center;color:#929bad;font-size:11px;padding:4px 0 20px}
 @media(min-width:650px){main{padding:20px}.two{display:grid;grid-template-columns:1fr 1fr;gap:13px}}
+
+main,.head{max-width:1100px}nav{flex-wrap:wrap}select{padding:12px;border-radius:10px;font:inherit;background:inherit;color:inherit;border:1px solid #8994aa} .flash{min-height:220px;width:100%;font-size:32px;border:1px solid #8994aa;border-radius:18px;background:transparent;color:inherit} .bar{height:18px;background:#6682c7;border-radius:8px}html.dark{color:#e6edf9;background:#111827}html.dark .panel,html.dark input,html.dark textarea,html.dark .choice,html.dark .word,html.dark .stat,html.dark .hero{background:#202b40;color:#e6edf9;border-color:#40506a}html.dark .word p,html.dark .muted,html.dark .stat strong,html.dark .hero strong{color:#b9c9e8} @media(min-width:850px){#wordList{display:grid;grid-template-columns:1fr 1fr;gap:12px} .panel{padding:26px}}
 </style>
 </head>
 <body>
-<header><div class="head"><div class="eyebrow">YOUR PERSONAL VOCABULARY</div><h1>📘 VocaMate</h1><p>오늘 복습할 단어를 놓치지 않도록.</p></div></header>
+<header><div class="head"><div class="eyebrow">YOUR PERSONAL VOCABULARY</div><h1>📘 VocaMate v4.5</h1><p>오늘 복습할 단어를 놓치지 않도록.</p></div></header>
 <main>
 <nav>
 <button class="active" data-tab="home">홈</button><button data-tab="review">오늘 복습</button><button data-tab="add">단어 추가</button><button data-tab="list">단어장</button><button data-tab="quiz">퀴즈</button>
-<button data-tab="account">계정 · 동기화</button></nav>
+<button data-tab="stats4">통계</button><button data-tab="account">계정 · 동기화</button></nav>
 <section id="home" class="panel">
  <div class="hero"><div class="muted">오늘 복습할 단어</div><strong id="dueCount">0개</strong><p class="muted" id="dueCaption">복습할 단어가 없습니다.</p><button class="primary" style="margin-top:12px;width:100%" onclick="startQuiz('due')">오늘 복습 시작</button></div>
  <h2>나의 학습 현황</h2>
@@ -55,28 +57,28 @@ footer{text-align:center;color:#929bad;font-size:11px;padding:4px 0 20px}
 <section id="review" class="panel hidden"><h2>오늘 복습</h2><p class="muted">복습 예정일이 된 단어를 먼저 학습해 보세요.</p><div id="dueList"></div><button class="primary" style="width:100%;margin-top:13px" onclick="startQuiz('due')">복습 퀴즈 시작</button></section>
 <section id="add" class="panel hidden">
  <h2>새 단어 추가</h2>
- <label for="english">영어 단어</label><input id="english" placeholder="예: invaluable" autocomplete="off">
+ <label>폴더 (선택)</label><input id="newFolder" placeholder="예: 수능 / Day 1"><label for="english">영어 단어</label><input id="english" placeholder="예: invaluable" autocomplete="off">
  <label for="meaning">뜻</label><input id="meaning" placeholder="예: 매우 귀중한">
  <label for="example">예문 (선택)</label><textarea id="example" placeholder="예: This book is invaluable."></textarea>
  <label for="translation">예문 해석 (선택)</label><textarea id="translation" placeholder="예: 이 책은 매우 귀중하다."></textarea>
- <button class="primary" style="width:100%;margin-top:14px" onclick="addWord()">단어 저장</button><p id="addMessage" class="muted" aria-live="polite"></p>
+ <button class="primary" style="width:100%;margin-top:14px" onclick="addWord()">단어 저장</button><p id="addMessage" class="muted" aria-live="polite"></p><hr><h2>CSV · 엑셀 일괄 등록</h2><input type="file" id="bulkFile" accept=".csv,.xlsx" onchange="previewBulk(event)"><p id="bulkStatus" class="muted"></p><button class="secondary" onclick="templateCSV()">CSV 양식</button> <button class="primary" onclick="commitBulk()">신규 단어 등록</button>
 </section>
 <section id="list" class="panel hidden">
- <h2>내 단어장</h2><input id="search" placeholder="단어 또는 뜻 검색" oninput="renderWords()"><div id="wordList"></div>
+ <h2>내 단어장</h2><div class="row"><button class="secondary" onclick="generate42(true)">빈 예문 자동 채우기 (최대 10개)</button><label><input type="checkbox" id="auto42" style="width:auto" onchange="localStorage.setItem('vm-ai42',this.checked?'yes':'no')"> 신규 단어 AI 예문 자동 생성</label></div><p id="aiStatus42" class="muted" aria-live="polite"></p><input id="search" placeholder="단어 또는 뜻 검색" oninput="renderWords()"><div class="row"><select id="folderFilter" onchange="renderWords()"><option value="">전체 폴더</option></select><label><input style="width:auto" type="checkbox" id="favFilter" onchange="renderWords()"> 즐겨찾기만</label></div><div id="wordList"></div>
  <div class="row" style="margin-top:14px"><button class="secondary" onclick="exportData()">백업 내보내기</button><button class="secondary" onclick="document.getElementById('importFile').click()">백업 가져오기</button><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(event)"></div>
 </section>
-<section id="quiz" class="panel hidden"><h2 id="quizTitle">단어 퀴즈</h2><p id="quizStatus" class="muted">퀴즈를 선택해 시작하세요.</p><div id="quizArea"><button class="primary" onclick="startQuiz('all')">전체 단어 퀴즈 시작</button></div></section>
-<section id="account" class="panel hidden"><h2>계정 및 클라우드 동기화</h2><p id="cloudStatus" class="muted" aria-live="polite">연결 준비 중</p><div id="loginForm"><label>이메일</label><input id="loginEmail" type="email" autocomplete="email"><label>비밀번호</label><input id="loginPassword" type="password" autocomplete="current-password"><div class="row" style="margin-top:12px"><button class="primary" onclick="authAction('login')">로그인</button><button class="secondary" onclick="authAction('signup')">회원가입</button></div><button class="secondary" style="width:100%;margin-top:10px" onclick="authAction('google')">Google 로그인</button></div><div id="accountActions" class="hidden"><div class="row"><button class="primary" onclick="syncNow()">지금 동기화</button><button class="secondary" onclick="importGuest()">기존 기기 단어 가져오기</button><button class="soft" onclick="logout()">로그아웃</button></div></div><p class="muted">같은 계정으로 로그인하세요. 기존 기기 단어는 가져오기 버튼으로 병합할 수 있습니다. 동기화 완료 후 다른 기기에서 동기화하세요.</p></section><footer>VocaMate · 매일 조금씩, 오래 기억하기</footer>
+<section id="quiz" class="panel hidden"><h2 id="quizTitle">단어 퀴즈</h2><div class="row"><select id="quizType"><option value="mc">단어 뜻 객관식</option><option value="flash">플래시카드</option><option value="typed">주관식</option><option value="cloze_mc">예문 빈칸 (객관식)</option><option value="cloze">예문 빈칸 (주관식)</option><option value="audio">발음 듣기</option></select><select id="quizScope"><option value="all">전체</option><option value="due">오늘 복습</option><option value="wrong">오답</option><option value="fav">즐겨찾기</option><option value="folder">선택 폴더</option></select><button class="primary" onclick="startQuiz(document.getElementById('quizScope').value)">새 퀴즈 시작</button></div><div id="sessions44" style="margin:12px 0"></div><p id="quizStatus" class="muted">퀴즈를 선택해 시작하세요.</p><div id="quizArea"><button class="primary" onclick="startQuiz('all')">전체 단어 퀴즈 시작</button></div></section>
+<section id="stats4" class="panel hidden"><h2>학습 통계</h2><div id="graphs"></div></section><section id="account" class="panel hidden"><h2>계정 및 클라우드 동기화</h2><label>화면 테마</label><select id="theme4" onchange="theme(this.value)"><option value="system">시스템</option><option value="light">라이트</option><option value="dark">다크</option></select><p id="cloudStatus" class="muted" aria-live="polite">연결 준비 중</p><div id="loginForm"><label>이메일</label><input id="loginEmail" type="email" autocomplete="email"><label>비밀번호</label><input id="loginPassword" type="password" autocomplete="current-password"><div class="row" style="margin-top:12px"><button class="primary" onclick="authAction('login')">로그인</button><button class="secondary" onclick="authAction('signup')">회원가입</button></div><button class="secondary" style="width:100%;margin-top:10px" onclick="authAction('google')">Google 로그인</button></div><div id="accountActions" class="hidden"><div class="row"><button class="primary" onclick="syncNow()">지금 동기화</button><button class="secondary" onclick="importGuest()">기존 기기 단어 가져오기</button><button class="secondary" onclick="resolve4()">충돌 해결</button><button class="soft" onclick="logout()">로그아웃</button></div></div><p class="muted">같은 계정으로 로그인하세요. 기존 기기 단어는 가져오기 버튼으로 병합할 수 있습니다. 동기화 완료 후 다른 기기에서 동기화하세요.</p></section><footer>VocaMate · 매일 조금씩, 오래 기억하기</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="supabase-config.js"></script>
 <script>
 const KEY='vocamate-v1';
 const DAY=24*60*60*1000;
 let words=load(), quizItems=[], quizIndex=0, correct=0, wrong=0, quizMode='all', answered=false;
 function load(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a.map(migrate):[]}catch(e){return []}}
-function migrate(w){return {...w,correct:Number(w.correct)||0,wrong:Number(w.wrong)||0,learned:!!w.learned,intervalDays:Number(w.intervalDays)||0,streak:Number(w.streak)||0,nextReviewAt:Number(w.nextReviewAt)||0}}
-function save(){persistChanges();updateStats();renderWords();renderDue()}
+function migrate(w){return {...w,folder:w.folder||'',favorite:!!w.favorite,correct:Number(w.correct)||0,wrong:Number(w.wrong)||0,learned:!!w.learned,intervalDays:Number(w.intervalDays)||0,streak:Number(w.streak)||0,nextReviewAt:Number(w.nextReviewAt)||0}}
+function save(){persistChanges();folders4();graphs4();updateStats();renderWords();renderDue()}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function dueWords(){const now=Date.now();return words.filter(w=>!w.nextReviewAt||w.nextReviewAt<=now).sort((a,b)=>(a.nextReviewAt||0)-(b.nextReviewAt||0))}
 function dateLabel(t){if(!t)return '복습 대기';const d=new Date(t);return d.toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})}
@@ -91,44 +93,37 @@ function addWord(){
  const en=document.getElementById('english').value.trim(),ko=document.getElementById('meaning').value.trim();
  if(!en||!ko){document.getElementById('addMessage').textContent='영어 단어와 뜻을 입력해 주세요.';return}
  if(words.some(w=>w.en.toLowerCase()===en.toLowerCase())){document.getElementById('addMessage').textContent='이미 저장된 단어입니다.';return}
- words.unshift({id:Date.now(),en,ko,example:document.getElementById('example').value.trim(),translation:document.getElementById('translation').value.trim(),learned:false,correct:0,wrong:0,intervalDays:0,streak:0,nextReviewAt:0});
- ['english','meaning','example','translation'].forEach(id=>document.getElementById(id).value='');document.getElementById('addMessage').textContent='단어를 저장했습니다. 오늘 복습 목록에 추가했어요.';save();
+ words.unshift({id:Date.now(),folder:document.getElementById("newFolder").value.trim(),favorite:false,en,ko,example:document.getElementById('example').value.trim(),translation:document.getElementById('translation').value.trim(),learned:false,correct:0,wrong:0,intervalDays:0,streak:0,nextReviewAt:0});
+ ['english','meaning','example','translation'].forEach(id=>document.getElementById(id).value='');document.getElementById('addMessage').textContent='단어를 저장했습니다. 오늘 복습 목록에 추가했어요.';save();auto42();
 }
 function renderWords(){
- const q=(document.getElementById('search')?.value||'').toLowerCase(),found=words.filter(w=>(w.en+' '+w.ko).toLowerCase().includes(q));
- document.getElementById('wordList').innerHTML=found.length?found.map(w=>`<article class="word"><div class="word-top"><div><strong>${esc(w.en)}</strong> ${w.learned?'<span class="pill ok">암기 완료</span>':''}<p>${esc(w.ko)}</p></div><button class="soft" onclick="speak(words.find(x=>x.id===${w.id}).en)">🔊 발음</button></div>${w.example?`<p>${esc(w.example)}</p>`:''}${w.translation?`<p>${esc(w.translation)}</p>`:''}<p class="muted">정답 ${w.correct}회 · 오답 ${w.wrong}회 · 연속 정답 ${w.streak}회 · 다음 복습: ${w.nextReviewAt?dateLabel(w.nextReviewAt):'오늘'}</p><div class="word-actions"><button class="secondary" onclick="toggleLearned(${w.id})">${w.learned?'암기 취소':'암기 완료'}</button><button class="danger" onclick="deleteWord(${w.id})">삭제</button></div></article>`).join(''):'<p class="muted">검색 결과가 없습니다. 먼저 단어를 추가해 주세요.</p>';
+ const q=(document.getElementById('search')?.value||'').toLowerCase(),found=words.filter(w=>(w.en+' '+w.ko).toLowerCase().includes(q)&&(!document.getElementById('folderFilter').value||w.folder===document.getElementById('folderFilter').value)&&(!document.getElementById('favFilter').checked||w.favorite));
+ document.getElementById('wordList').innerHTML=found.length?found.map(w=>`<article class="word"><div class="word-top"><div><strong>${esc(w.en)}</strong> ${w.learned?'<span class="pill ok">암기 완료</span>':''}<p>${esc(w.ko)}</p></div><button class="soft" onclick="speak(words.find(x=>x.id===${w.id}).en)">🔊 발음</button></div>${w.example?`<p>${esc(w.example)}</p>`:''}${w.translation?`<p>${esc(w.translation)}</p>`:''}<p class="muted">정답 ${w.correct}회 · 오답 ${w.wrong}회 · 연속 정답 ${w.streak}회 · 다음 복습: ${w.nextReviewAt?dateLabel(w.nextReviewAt):'오늘'}</p><div class="word-actions"><button class="soft" onclick="favorite4(${w.id})">${w.favorite?'★':'☆'}</button><button class="soft" onclick="folder4(${w.id})">${esc(w.folder||'미분류')}</button><button class="secondary" onclick="toggleLearned(${w.id})">${w.learned?'암기 취소':'암기 완료'}</button><button class="secondary" onclick="edit41(${w.id})">수정</button><button class="danger" onclick="deleteWord(${w.id})">삭제</button></div></article>`).join(''):'<p class="muted">검색 결과가 없습니다. 먼저 단어를 추가해 주세요.</p>';
+}
+function edit41(id){
+ const w=words.find(x=>x.id===id);if(!w)return;
+ const d=document.createElement('dialog');d.style.cssText='width:min(90vw,520px);max-height:85vh;overflow:auto;border:1px solid #888;border-radius:16px;padding:20px;background:Canvas;color:CanvasText';
+ d.innerHTML='<form><h2>단어 수정</h2>'+[['en','영어 단어'],['ko','뜻'],['example','예문'],['translation','해석'],['folder','폴더']].map(([k,l])=>`<label>${l}<input name="${k}" value="${esc(w[k])}" ${k==='en'||k==='ko'?'required':''}></label>`).join('')+'<p id="editError41" role="alert"></p><div class="row"><button type="button" class="secondary">취소</button><button class="primary" type="submit">저장</button></div></form>';
+ document.body.append(d);const owner=user?.id;const snapshot=JSON.stringify(w);d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();
+ d.querySelector('form').onsubmit=e=>{e.preventDefault();const current=words.find(x=>x.id===id),err=d.querySelector('#editError41');if(owner!==user?.id||!current||JSON.stringify(current)!==snapshot){err.textContent='기록이 변경되었습니다. 닫고 다시 수정하세요.';return;}const values=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,v.trim()]));if(!values.en||!values.ko){err.textContent='단어와 뜻을 입력하세요.';return;}if(words.some(x=>x.id!==id&&x.en.toLowerCase()===values.en.toLowerCase())){err.textContent='이미 저장된 단어입니다.';return;}if(values.en!==current.en){if(user){err.textContent='클라우드 단어의 철자 변경은 안전을 위해 아직 지원하지 않습니다. 뜻, 예문, 해석, 폴더는 수정할 수 있습니다.';return;}}Object.assign(current,values);save();d.close();};d.showModal();
 }
 function toggleLearned(id){const w=words.find(x=>x.id===id);if(w){w.learned=!w.learned;save()}}
 function deleteWord(id){if(confirm('이 단어를 삭제할까요?')){words=words.filter(w=>w.id!==id);save()}}
 function speak(word){if(!('speechSynthesis'in window)){alert('이 브라우저에서는 발음 듣기를 지원하지 않습니다.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(word);u.lang='en-US';speechSynthesis.speak(u)}
-function showTab(tab){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));document.getElementById(tab).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='list')renderWords();if(tab==='home')updateStats();if(tab==='review')renderDue()}
+function showTab(tab){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));document.getElementById(tab).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='list'){folders4();renderWords()}if(tab==='stats4')graphs4();if(tab==='home')updateStats();if(tab==='review')renderDue()}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
-function startQuiz(mode){
- quizMode=mode;let source=mode==='due'?dueWords():mode==='wrong'?words.filter(w=>w.wrong>0):words;
- quizItems=[...source].sort(()=>Math.random()-.5);quizIndex=0;correct=0;wrong=0;answered=false;showTab('quiz');
- document.getElementById('quizTitle').textContent=mode==='due'?'오늘 복습':mode==='wrong'?'오답 복습':'전체 단어 퀴즈';
- if(!quizItems.length){document.getElementById('quizStatus').textContent='학습할 단어가 없습니다.';document.getElementById('quizArea').innerHTML='<p class="muted">단어를 추가하거나 다른 퀴즈를 선택해 주세요.</p>';return}
- if(words.length<2){document.getElementById('quizStatus').textContent='';document.getElementById('quizArea').innerHTML='<p class="muted">객관식 퀴즈를 만들려면 단어를 2개 이상 저장해야 합니다.</p>';return}
- renderQuestion();
-}
-function renderQuestion(){
- const area=document.getElementById('quizArea');
- if(quizIndex>=quizItems.length){document.getElementById('quizStatus').textContent='복습 완료';area.innerHTML=`<h3>학습 결과</h3><p>정답 ${correct}개 · 오답 ${wrong}개</p><button class="primary" onclick="startQuiz('${quizMode}')">다시 풀기</button> <button class="secondary" onclick="showTab('home')">홈으로</button>`;updateStats();return}
- const w=quizItems[quizIndex],distractors=words.filter(x=>x.id!==w.id).sort(()=>Math.random()-.5).slice(0,3),opts=[w,...distractors].sort(()=>Math.random()-.5);
- document.getElementById('quizStatus').textContent=`${quizIndex+1} / ${quizItems.length} · ${quizMode==='due'?'오늘 복습':quizMode==='wrong'?'오답 복습':'전체 퀴즈'}`;
- area.innerHTML=`<p class="muted">다음 단어의 뜻을 고르세요.</p><h2 style="font-size:29px;margin:12px 0 18px">${esc(w.en)}</h2>${opts.map(o=>`<button class="choice" onclick="answer(${w.id},${o.id})">${esc(o.ko)}</button>`).join('')}<div id="feedback"></div>`;
-}
-function answer(correctId,selectedId){
- if(answered)return;answered=true;const w=words.find(x=>x.id===correctId),ok=correctId===selectedId;
- if(ok){correct++;w.correct++;w.streak=(w.streak||0)+1;w.intervalDays=[1,3,7,14][Math.min(w.streak-1,3)];w.nextReviewAt=Date.now()+w.intervalDays*DAY;w.learned=w.streak>=3}
- else{wrong++;w.wrong++;w.streak=0;w.intervalDays=0;w.nextReviewAt=Date.now()+10*60*1000;w.learned=false}
- document.querySelectorAll('.choice').forEach(b=>b.disabled=true);
- const msg=ok?`정답입니다! 다음 복습은 ${w.intervalDays}일 후예요.`:`아쉽지만 오답입니다. 정답: ${esc(w.ko)} · 10분 후 다시 복습해요.`;
- document.getElementById('feedback').innerHTML=`<div class="feedback ${ok?'good':'bad'}">${msg}</div><button class="primary" style="width:100%;margin-top:10px" onclick="quizIndex++;answered=false;save();renderQuestion()">다음 문제</button>`;
- save();
-}
+let sessions44=[], active44=null;
+const sessionKey44=()=> (user?accountKey():KEY)+'-quiz-sessions-v44';
+const typeNames44={mc:'단어 뜻 객관식',flash:'플래시카드',typed:'영어 단어 주관식',cloze_mc:'예문 빈칸 객관식',cloze:'예문 빈칸 주관식',audio:'발음 듣기'};
+function store44(){try{localStorage.setItem(sessionKey44(),JSON.stringify({sessions:sessions44,active:active44}));}catch(e){document.getElementById('quizStatus').textContent='퀴즈 저장 실패: 기기 저장 공간을 확인하세요.';}}
+function load44(){try{const x=JSON.parse(localStorage.getItem(sessionKey44())||'{}');sessions44=Array.isArray(x.sessions)?x.sessions:[];active44=sessions44.some(q=>q.id===x.active)?x.active:sessions44[0]?.id??null;}catch(e){sessions44=[];active44=null;}renderQuestion();}
+function current44(){return sessions44.find(q=>q.id===active44)}
+function tabs44(){const el=document.getElementById('sessions44');el.replaceChildren();const h=document.createElement('p');h.textContent='진행 중인 퀴즈 · '+sessions44.filter(q=>q.index<q.items.length).length;el.append(h);for(const q of sessions44){const row=document.createElement('div');row.className='row';const b=document.createElement('button');b.className=q.id===active44?'primary':'secondary';b.textContent=typeNames44[q.type]+' · '+({all:'전체',due:'오늘 복습',wrong:'오답',fav:'즐겨찾기',folder:'폴더'}[q.mode])+' · '+Math.min(q.index+(q.result?1:0),q.items.length)+'/'+q.items.length;b.onclick=()=>{active44=q.id;store44();renderQuestion()};const close=document.createElement('button');close.className='soft';close.textContent='종료';close.onclick=()=>{if(!confirm('이 퀴즈를 종료할까요? 이미 채점한 학습 기록은 유지됩니다.'))return;sessions44=sessions44.filter(x=>x.id!==q.id);if(active44===q.id)active44=sessions44[0]?.id??null;store44();renderQuestion();};row.append(b,close);el.append(row);}}
+function startQuiz(mode){const type=document.getElementById('quizType').value;let source=mode==='due'?dueWords():mode==='wrong'?words.filter(w=>w.wrong>0):mode==='fav'?words.filter(w=>w.favorite):mode==='folder'?words.filter(w=>w.folder===document.getElementById('folderFilter').value):words;if(type==='cloze'||type==='cloze_mc')source=source.filter(w=>blank4(w));const items=[];for(const w of shuffle43([...source])){const label=x=>type==='mc'?x.ko:x.en;let opts=[];if(type==='mc'||type==='cloze_mc'){const seen=new Set([label(w).trim().toLowerCase()]);const others=shuffle43(words.filter(x=>x.id!==w.id)).filter(x=>{const k=label(x).trim().toLowerCase();if(!k||seen.has(k))return false;seen.add(k);return true}).slice(0,3);if(others.length<(type==='mc'?1:3))continue;opts=shuffle43([w,...others]).map(x=>({key:wordKey(x),label:label(x)}));}items.push({key:wordKey(w),en:w.en,ko:w.ko,example:w.example||'',translation:w.translation||'',blank:blank4(w),opts});}if(!items.length){alert('출제 가능한 단어가 부족합니다. 예문 또는 선택지에 필요한 단어를 확인하세요.');return;}const q={id:crypto.randomUUID(),type,mode,items,index:0,correct:0,wrong:0,result:null,draft:'',flipped:false};sessions44.push(q);active44=q.id;store44();showTab('quiz');renderQuestion();}
+function renderQuestion(){tabs44();const q=current44(),a=document.getElementById('quizArea'),st=document.getElementById('quizStatus');a.replaceChildren();if(!q){st.textContent='새 퀴즈를 시작하세요.';return;}document.getElementById('quizTitle').textContent=typeNames44[q.type];if(q.index>=q.items.length){st.textContent='복습 완료';a.innerHTML=`<h3>학습 결과</h3><p>정답 ${q.correct}개 · 오답 ${q.wrong}개</p>`;return;}const w=q.items[q.index];st.textContent=`${q.index+1} / ${q.items.length} · 정답 ${q.correct} · 오답 ${q.wrong}`;const title=document.createElement('h2');title.textContent=q.type==='mc'?w.en:q.type.startsWith('cloze')?w.blank:q.type==='audio'?'발음을 듣고 입력하세요':q.type==='flash'?(q.flipped?w.ko:w.en):w.ko;a.append(title);function btn(label,fn,cls='secondary',disabled=false){const b=document.createElement('button');b.className=cls;b.textContent=label;b.disabled=disabled;b.onclick=fn;a.append(b);return b;}if(w.opts.length){for(const o of w.opts){const b=btn(o.label,()=>grade44(o.key===w.key,o.label),'choice',!!q.result);if(q.result&&o.key===w.key)b.style.border='2px solid #16a34a';else if(q.result&&o.label===q.result.mine)b.style.border='2px solid #dc2626';}}else if(q.type==='flash'){const flip=()=>{if(q.result)return;q.flipped=true;grade44(false,'');};title.className='flash';title.setAttribute('role','button');title.tabIndex=q.result?-1:0;title.onclick=flip;title.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip();}};btn('카드 뒤집기 (오답 처리)',flip,'secondary',!!q.result);btn('다시',flip,'secondary',!!q.result);btn('암기함',()=>{if(q.flipped)grade44(false,'');else grade44(true,'');},'primary',!!q.result);}else{if(q.type==='audio')btn('🔊 발음 듣기',()=>speak(w.en));const input=document.createElement('input');input.value=q.draft;input.placeholder='영어 단어 입력';input.autocapitalize='none';input.autocomplete='off';input.spellcheck=false;input.disabled=!!q.result;input.oninput=()=>{q.draft=input.value;store44()};a.append(input);const submit=()=>grade44(input.value.trim().toLowerCase()===w.en.trim().toLowerCase(),input.value);input.onkeydown=e=>{if(e.key==='Enter'&&!q.result)submit()};btn('정답 확인',submit,'primary',!!q.result);}if(q.result){const f=document.createElement('div');f.className='feedback '+(q.result.ok?'good':'bad');f.textContent=q.result.ok?'정답입니다!':'오답입니다.';a.append(f);const detail=document.createElement('article');detail.className='word';detail.innerHTML=`<strong>정답: ${esc(w.en)} · ${esc(w.ko)}</strong>${q.result.mine&&!q.result.ok?`<p>내 답: ${esc(q.result.mine)}</p>`:''}<p>${esc(w.example)}</p><p>${esc(w.translation)}</p>`;a.append(detail);btn('🔊 정답 발음',()=>speak(w.en));btn('다음 문제',()=>{q.index++;q.result=null;q.draft='';q.flipped=false;store44();renderQuestion();},'primary');}}
+function grade44(ok,mine){const q=current44();if(!q||q.result)return;const item=q.items[q.index],w=words.find(x=>wordKey(x)===item.key);if(!w||w.en!==item.en||w.ko!==item.ko||(q.type.startsWith('cloze')&&w.example!==item.example)){alert('단어가 수정되거나 삭제되었습니다. 이 문제는 건너뜁니다.');q.index++;q.draft='';q.flipped=false;store44();renderQuestion();return;}if(ok){q.correct++;w.correct++;w.streak=(w.streak||0)+1;w.intervalDays=[1,3,7,14,30,60][Math.min(w.streak-1,5)];if(q.type==='flash')w.intervalDays=Math.max(1,Math.floor(w.intervalDays*0.7));w.nextReviewAt=Date.now()+w.intervalDays*DAY;w.learned=true;}else{q.wrong++;w.wrong++;w.streak=0;w.intervalDays=0;w.nextReviewAt=Date.now()+10*60*1000;w.learned=false;}q.result={ok,mine};save();store44();renderQuestion();}
 function exportData(){const blob=new Blob([JSON.stringify(words,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vocamate-backup.json';a.click();URL.revokeObjectURL(a.href)}
-function importData(e){const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const data=JSON.parse(r.result);if(!Array.isArray(data))throw Error();words=data.map(migrate).filter(w=>typeof w.en==='string'&&typeof w.ko==='string').map((w,i)=>({...w,id:Date.now()+i}));save();alert('백업을 가져왔습니다.')}catch(err){alert('올바른 VocaMate 백업 파일이 아닙니다.')}e.target.value=''};r.readAsText(file)}
+function importData(e){const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const data=JSON.parse(r.result);if(!Array.isArray(data))throw Error();const incoming=data.map(migrate).filter(w=>typeof w.en==='string'&&typeof w.ko==='string').map((w,i)=>({...w,id:Date.now()+i}));for(const w of incoming)if(!words.some(x=>x.en.toLowerCase()===w.en.toLowerCase()))words.push(w);save();alert('백업을 가져왔습니다.')}catch(err){alert('올바른 VocaMate 백업 파일이 아닙니다.')}e.target.value=''};r.readAsText(file)}
 
 let client=null, user=null, busy=false, switching=false, pending=Object.create(null), baseline=JSON.stringify(words), syncTimer=null;
 const status=t=>document.getElementById('cloudStatus').textContent=t;
@@ -138,34 +133,86 @@ function persistChanges(){
  if(switching)return;
  if(!user){localStorage.setItem(KEY,JSON.stringify(words));baseline=JSON.stringify(words);return;}
  const old=new Map(JSON.parse(baseline).map(w=>[wordKey(w),w])), now=new Map(words.map(w=>[wordKey(w),w]));
- for(const [k,w] of now)if(JSON.stringify(old.get(k))!==JSON.stringify(w))pending[k]={word:w,stamp:new Date().toISOString()};
- for(const k of old.keys())if(!now.has(k))pending[k]={word:null,stamp:new Date().toISOString()};
+ for(const [k,w] of now)if(JSON.stringify(old.get(k))!==JSON.stringify(w))pending[k]={word:JSON.parse(JSON.stringify(w)),base:pending[k]?.base??old.get(k)?.remoteStamp??null,stamp:new Date().toISOString()};
+ for(const k of old.keys())if(!now.has(k))pending[k]={word:null,base:pending[k]?.base??old.get(k)?.remoteStamp??null,stamp:new Date().toISOString()};
  storeAccount();clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,500);
 }
 function storeAccount(){localStorage.setItem(accountKey(),JSON.stringify(words));localStorage.setItem(accountKey()+'-pending',JSON.stringify(pending));baseline=JSON.stringify(words);}
-function row(w,stamp){return {user_id:user.id,english:w.en,meaning:w.ko,example:w.example||'',translation:w.translation||'',learned:w.learned,correct:w.correct,wrong:w.wrong,streak:w.streak,interval_days:w.intervalDays,next_review_at:w.nextReviewAt?new Date(w.nextReviewAt).toISOString():null,updated_at:stamp};}
-function fromRow(r,id){return migrate({id,en:r.english,ko:r.meaning,example:r.example,translation:r.translation,learned:r.learned,correct:r.correct,wrong:r.wrong,streak:r.streak,intervalDays:r.interval_days,nextReviewAt:r.next_review_at?Date.parse(r.next_review_at):0});}
+function row(w,stamp){return {user_id:user.id,folder:w.folder||'',favorite:!!w.favorite,english:w.en,meaning:w.ko,example:w.example||'',translation:w.translation||'',learned:w.learned,correct:w.correct,wrong:w.wrong,streak:w.streak,interval_days:w.intervalDays,next_review_at:w.nextReviewAt?new Date(w.nextReviewAt).toISOString():null,updated_at:stamp};}
+function fromRow(r,id){return migrate({id,remoteStamp:r.updated_at,folder:r.folder,favorite:r.favorite,en:r.english,ko:r.meaning,example:r.example,translation:r.translation,learned:r.learned,correct:r.correct,wrong:r.wrong,streak:r.streak,intervalDays:r.interval_days,nextReviewAt:r.next_review_at?Date.parse(r.next_review_at):0});}
 async function syncNow(){
  if(!user||busy||switching)return;busy=true;const uid=user.id;status('동기화 중…');
  try{
  for(const [k,op] of Object.entries(pending)){
- const q=op.word?client.from('words').upsert(row(op.word,op.stamp),{onConflict:'user_id,english'}):client.from('words').delete().eq('user_id',uid).eq('english',k);
- const {error}=await q;if(error)throw error;if(user?.id!==uid)return;if(pending[k]===op)delete pending[k];storeAccount();
+ const {data:remote,error:readError}=await client.from('words').select('*').eq('user_id',uid).eq('english',k).maybeSingle();if(readError)throw readError;
+ if(remote && Date.parse(remote.updated_at)!==Date.parse(op.base)){throw Error('충돌 감지: '+k+' · 기록 보존됨. 백업 후 충돌 해결 버튼을 사용하세요.');}
+ if(!remote&&op.base&&op.word)throw Error('다른 기기에서 삭제된 단어: '+k+' · 충돌 해결 필요');
+ let q;if(remote){q=op.word?client.from('words').update(row(op.word,op.stamp)):client.from('words').delete();q=q.eq('user_id',uid).eq('english',k).eq('updated_at',remote.updated_at).select('english');}else if(op.word){q=client.from('words').insert(row(op.word,op.stamp)).select('english');}else{delete pending[k];storeAccount();continue;}
+ const {data:changed,error}=await q;if(error)throw error;if(!changed?.length)throw Error('동시 수정 감지: '+k);if(user?.id!==uid)return;if(pending[k]===op)delete pending[k];else pending[k].base=op.stamp;const local=words.find(w=>wordKey(w)===k);if(local)local.remoteStamp=op.stamp;storeAccount();
  }
  const {data,error}=await client.from('words').select('*').eq('user_id',uid).order('id').limit(1000);if(error)throw error;if(user?.id!==uid)return;
  if(data.length>=1000)throw Error('1000개 이상 단어는 현재 버전에서 안전하게 조회할 수 없습니다.');if(Object.keys(pending).length){status('저장 대기 중');return;}
- if(!document.getElementById('quiz').classList.contains('hidden')){status('업로드 완료 · 퀴즈 종료 후 목록 갱신');return;}
- const ids=new Map(words.map(w=>[wordKey(w),w.id]));let next=Date.now();words=data.map(r=>fromRow(r,ids.get(r.english)??next++));storeAccount();updateStats();renderWords();renderDue();status('동기화 완료 · '+new Date().toLocaleTimeString('ko-KR'));
+ if(sessions44.some(q=>q.index<q.items.length)){status('업로드 완료 · 퀴즈 종료 후 목록 갱신');return;}
+ const ids=new Map(words.map(w=>[wordKey(w),w.id]));let next=Date.now();words=data.map(r=>fromRow(r,ids.get(r.english)??next++));storeAccount();folders4();graphs4();updateStats();renderWords();renderDue();status('동기화 완료 · '+new Date().toLocaleTimeString('ko-KR'));
  }catch(e){status('동기화 실패: '+e.message+' · 기기 기록은 유지됩니다.');}finally{busy=false;if(user?.id===uid&&Object.keys(pending).length&&navigator.onLine){/* retry on focus or manual */}}
 }
 async function authAction(mode){if(!client)return;try{let result;const email=document.getElementById('loginEmail').value.trim(),password=document.getElementById('loginPassword').value;const redirectTo=location.origin+location.pathname.replace(/index\.html$/,'');if(mode==='google')result=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo}});else if(mode==='signup')result=await client.auth.signUp({email,password,options:{emailRedirectTo:redirectTo}});else result=await client.auth.signInWithPassword({email,password});if(result.error)throw result.error;document.getElementById('loginPassword').value='';if(mode==='signup'&&!result.data.session)status('인증 이메일을 확인하세요.');}catch(e){status(e.message);}}
-function setSession(session){const next=session?.user||null;if(next?.id===user?.id)return;switching=true;user=next;quizItems=[];showTab('account');if(user){try{words=JSON.parse(localStorage.getItem(accountKey())||'[]').map(migrate);pending=Object.assign(Object.create(null),JSON.parse(localStorage.getItem(accountKey()+'-pending')||'{}'));}catch(e){words=[];pending=Object.create(null);}status('로그인: '+(user.email||'Google'));}else{words=load();pending=Object.create(null);status('로그아웃 · 기기 단어장');}baseline=JSON.stringify(words);document.getElementById('loginForm').classList.toggle('hidden',!!user);document.getElementById('accountActions').classList.toggle('hidden',!user);updateStats();renderWords();renderDue();switching=false;if(user)setTimeout(syncNow,0);}
+function setSession(session){const next=session?.user||null;if(next?.id===user?.id)return;switching=true;user=next;quizItems=[];sessions44=[];active44=null;showTab('account');if(user){try{words=JSON.parse(localStorage.getItem(accountKey())||'[]').map(migrate);pending=Object.assign(Object.create(null),JSON.parse(localStorage.getItem(accountKey()+'-pending')||'{}'));}catch(e){words=[];pending=Object.create(null);}status('로그인: '+(user.email||'Google'));}else{words=load();pending=Object.create(null);status('로그아웃 · 기기 단어장');}baseline=JSON.stringify(words);folders4();graphs4();document.getElementById('loginForm').classList.toggle('hidden',!!user);document.getElementById('accountActions').classList.toggle('hidden',!user);updateStats();renderWords();renderDue();switching=false;load44();if(user)setTimeout(syncNow,0);}
 async function logout(){if(busy){status('동기화가 끝난 뒤 로그아웃하세요.');return;}if(Object.keys(pending).length&&!confirm('아직 동기화되지 않은 기록이 있습니다. 로그아웃할까요?'))return;const {error}=await client.auth.signOut();if(error)status(error.message);}
 async function importGuest(){if(!user||busy)return;await syncNow();if(!document.getElementById('cloudStatus').textContent.startsWith('동기화 완료'))return;const guest=load();let n=0;for(const w of guest){if(!words.some(x=>x.en.toLowerCase()===w.en.toLowerCase())){words.push({...w,id:Date.now()+n++});}}save();status(n+'개 가져옴 · 동기화 대기');}
 if(window.supabase&&window.VOCAMATE_CONFIG?.url&&window.VOCAMATE_CONFIG?.key&&!window.VOCAMATE_CONFIG.key.includes('YOUR_')){try{client=window.supabase.createClient(window.VOCAMATE_CONFIG.url,window.VOCAMATE_CONFIG.key);client.auth.onAuthStateChange((event,session)=>{setTimeout(()=>setSession(session),0)});status('로그인하세요.');}catch(e){status(e.message);}}else status('Supabase 설정 파일 또는 인터넷 연결을 확인하세요.');
-window.addEventListener('focus',syncNow);window.addEventListener('online',syncNow);
+window.addEventListener('focus',syncNow);setInterval(()=>{if(user&&navigator.onLine&&document.visibilityState==='visible')syncNow()},30000);window.addEventListener('online',syncNow);
 
-updateStats();renderWords();renderDue();
+
+let activeType='mc',bulk=[];
+function theme(v){localStorage.setItem('vm-theme',v);document.documentElement.classList.toggle('dark',v==='dark'||v==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function folders4(){const el=document.getElementById('folderFilter'),v=el.value;el.replaceChildren(new Option('전체 폴더',''));for(const f of [...new Set(words.map(w=>w.folder).filter(Boolean))].sort())el.add(new Option(f,f));el.value=[...el.options].some(o=>o.value===v)?v:''}
+function favorite4(id){const w=words.find(w=>w.id===id);if(w){w.favorite=!w.favorite;save()}}
+function folder4(id){const w=words.find(w=>w.id===id);if(!w)return;const f=prompt('폴더 이름 (비우면 미분류)',w.folder);if(f!==null){w.folder=f.trim();save()}}
+function graphs4(){const n=words.length,c=words.reduce((a,w)=>a+w.correct,0),e=words.reduce((a,w)=>a+w.wrong,0);document.getElementById('graphs').innerHTML=[['암기율',n?words.filter(w=>w.learned).length/n:0],['정답률',c+e?c/(c+e):0],['복습 대기 비율',n?dueWords().length/n:0]].map(([l,v])=>`<p>${l} · ${Math.round(v*100)}%</p><div class="progress"><div style="width:${v*100}%"></div></div>`).join('')+`<p>누적 정답 ${c}회 · 오답 ${e}회</p>`}
+function blank4(w){const en=w.en.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const re=new RegExp('\\b'+en+'\\b','gi');return w.example&&re.test(w.example)?w.example.replace(re,'_____'):''}
+function shuffle43(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function clozeMC43(w){
+ const a=document.getElementById('quizArea');
+ const seen=new Set([w.en.trim().toLowerCase()]);
+ const distractors=shuffle43(words.filter(x=>x.id!==w.id)).filter(x=>{const k=x.en.trim().toLowerCase();if(!k||seen.has(k))return false;seen.add(k);return true}).slice(0,3);
+ if(distractors.length<3){a.innerHTML='<p class="muted">4지선다 예문 퀴즈에는 서로 다른 영어 단어가 4개 이상 필요합니다. 단어를 추가하거나 주관식 모드를 선택하세요.</p>';return;}
+ const opts=shuffle43([w,...distractors]);
+ document.getElementById('quizStatus').textContent=`${quizIndex+1} / ${quizItems.length}`;
+ a.innerHTML=`<p class="muted">빈칸에 들어갈 단어를 고르세요.</p><h2>${esc(blank4(w))}</h2><div id="clozeChoices43"></div><div id="feedback"></div>`;
+ const box=document.getElementById('clozeChoices43');
+ opts.forEach((o,i)=>{const b=document.createElement('button');b.className='choice';b.textContent=`${i+1}. ${o.en}`;b.onclick=()=>{if(answered)return;Array.from(box.children).forEach((el,j)=>{if(opts[j].id===w.id)el.style.border='2px solid #16a34a';else if(j===i)el.style.border='2px solid #dc2626'});answer(w.id,o.id)};box.appendChild(b)});
+}
+function question4(w){const a=document.getElementById('quizArea');document.getElementById('quizStatus').textContent=`${quizIndex+1} / ${quizItems.length}`;a.innerHTML=activeType==='flash'?`<button class="flash" id="flip4">${esc(w.en)}</button><p class="muted">카드를 눌러 뜻 확인</p><div class="row"><button class="secondary" onclick="grade4(false)">다시</button><button class="primary" onclick="grade4(true)">암기함</button></div>`:`<h2>${activeType==='audio'?'발음을 듣고 입력하세요':activeType==='cloze'?esc(blank4(w)):esc(w.ko)}</h2>${activeType==='audio'?'<button class="secondary" onclick="speak(quizItems[quizIndex].en)">🔊 발음 듣기</button>':''}<input id="typed4" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="영어 단어 입력"><button class="primary" onclick="grade4(document.getElementById(\'typed4\').value.trim().toLowerCase()===quizItems[quizIndex].en.trim().toLowerCase())">정답 확인</button>`;a.insertAdjacentHTML('beforeend','<div id="feedback"></div>');const flip=document.getElementById('flip4');if(flip){let back=false;flip.onclick=()=>{back=!back;flip.textContent=back?w.ko:w.en}}}
+function grade4(ok){const w=quizItems[quizIndex];if(!w||answered)return;document.querySelectorAll('#quizArea button,#quizArea input').forEach(b=>b.disabled=true);answer(w.id,ok?w.id:null)}
+function csv4(t){let rows=[],r=[],v='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(c==='"'){if(q&&t[i+1]==='"'){v+='"';i++}else q=!q}else if(!q&&(c===','||c==='\n'||c==='\r')){r.push(v);v='';if(c!==','){rows.push(r);r=[];if(c==='\r'&&t[i+1]==='\n')i++}}else v+=c}if(q)throw Error('CSV 따옴표 오류');r.push(v);rows.push(r);return rows}
+async function previewBulk(e){bulk=[];try{const f=e.target.files[0];if(!f)return;let rows;if(f.name.toLowerCase().endsWith('.xlsx')){if(!window.XLSX)throw Error('엑셀 모듈 연결 실패');const b=XLSX.read(await f.arrayBuffer());rows=XLSX.utils.sheet_to_json(b.Sheets[b.SheetNames[0]],{header:1,defval:''})}else rows=csv4((await f.text()).replace(/^\uFEFF/,''));const head=rows.shift().map(x=>String(x).trim().toLowerCase());if(!['영어 단어','단어','english','en'].includes(head[0])||!['뜻','meaning','ko'].includes(head[1]))throw Error('양식의 첫 두 열은 영어 단어, 뜻이어야 합니다');bulk=rows.map(r=>r.map(x=>String(x??'').trim())).filter(r=>r[0]&&r[1]);document.getElementById('bulkStatus').textContent=`유효 단어 ${bulk.length}개 · 중복은 건너뜁니다. 예: ${bulk.slice(0,3).map(r=>r[0]).join(', ')}`}catch(err){document.getElementById('bulkStatus').textContent=err.message}}
+function commitBulk(){let n=0;const seen=new Set(words.map(w=>w.en.toLowerCase()));for(const [en,ko,example='',translation='',folder=''] of bulk){if(seen.has(en.toLowerCase()))continue;seen.add(en.toLowerCase());words.push(migrate({id:Date.now()+n++,en,ko,example,translation,folder}))}bulk=[];save();document.getElementById('bulkStatus').textContent=n+'개 등록 완료';auto42()}
+function templateCSV(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF영어 단어,뜻,예문,해석,폴더\n'],{type:'text/csv'}));a.download='vocamate-template.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+async function resolve4(){if(!user||busy)return;for(const [k,op] of Object.entries(pending)){const {data,error}=await client.from('words').select('*').eq('user_id',user.id).eq('english',k).maybeSingle();if(error){status(error.message);return}if((!data&&!op.base)||(data&&op.base&&Date.parse(data.updated_at)===Date.parse(op.base)))continue;const local=confirm(k+' 충돌: 확인 = 내 기기 변경 유지, 취소 = 서버 기록 유지. 먼저 백업을 권장합니다.');if(local){op.base=data?.updated_at??null;op.stamp=new Date().toISOString()}else{delete pending[k];words=words.filter(w=>wordKey(w)!==k);if(data)words.push(fromRow(data,Date.now()))}storeAccount()}await syncNow()}
+
+let generating42=false;
+function auto42(){if(localStorage.getItem('vm-ai42')==='yes')generate42(false)}
+async function generate42(manual){
+ const out=document.getElementById('aiStatus42');
+ if(generating42)return;
+ if(!client||!user){out.textContent='AI 예문은 로그인 후 사용할 수 있습니다.';return;}
+ const uid=user.id, targets=words.filter(w=>!String(w.example||'').trim()).slice(0,10).map(w=>({id:w.id,en:w.en,ko:w.ko}));
+ if(!targets.length){out.textContent='빈 예문이 없습니다.';return;}
+ if(manual&&!confirm(targets.length+'개 예문을 AI로 생성할까요? API 비용이 발생할 수 있습니다.'))return;
+ generating42=true;let count=0;
+ try{for(const t of targets){if(user?.id!==uid)break;out.textContent=`AI 예문 생성 중 ${count}/${targets.length}`;
+ const {data,error}=await client.functions.invoke('generate-example',{body:{english:t.en,meaning:t.ko}});
+ if(error||!data?.example||!data?.translation)throw Error(data?.error||error?.message||'응답 오류');
+ if(user?.id!==uid)break;
+ const w=words.find(x=>x.id===t.id&&x.en===t.en&&x.ko===t.ko);
+ if(w&&!String(w.example||'').trim()){w.example=data.example;if(!String(w.translation||'').trim())w.translation=data.translation;save();count++;}
+ }out.textContent=count+'개 AI 예문 생성 완료';
+ }catch(e){out.textContent=count+'개 저장 · 생성 중단: '+e.message+' (계정 및 서버 설정 확인)';}finally{generating42=false;}
+}
+document.getElementById('auto42').checked=localStorage.getItem('vm-ai42')==='yes';
+document.getElementById('theme4').value=localStorage.getItem('vm-theme')||'system';theme(document.getElementById('theme4').value);folders4();graphs4();updateStats();renderWords();renderDue();
+load44();
 if('serviceWorker'in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(reg=>reg.update()).catch(()=>{}))}
 </script>
 </body></html>
