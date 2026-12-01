@@ -43,14 +43,14 @@ footer{text-align:center;color:#929bad;font-size:11px;padding:4px 0 20px}
 <main>
 <nav>
 <button class="active" data-tab="home">홈</button><button data-tab="review">오늘 복습</button><button data-tab="add">단어 추가</button><button data-tab="list">단어장</button><button data-tab="quiz">퀴즈</button>
-</nav>
+<button data-tab="account">계정 · 동기화</button></nav>
 <section id="home" class="panel">
  <div class="hero"><div class="muted">오늘 복습할 단어</div><strong id="dueCount">0개</strong><p class="muted" id="dueCaption">복습할 단어가 없습니다.</p><button class="primary" style="margin-top:12px;width:100%" onclick="startQuiz('due')">오늘 복습 시작</button></div>
  <h2>나의 학습 현황</h2>
  <div class="stats"><div class="stat"><strong id="total">0</strong><span>저장 단어</span></div><div class="stat"><strong id="learned">0</strong><span>암기 완료</span></div><div class="stat"><strong id="accuracy">0%</strong><span>정답률</span></div></div>
  <p class="section-label">암기 진행률</p><div class="progress"><div id="progress"></div></div><p id="progressText" class="muted">아직 저장된 단어가 없습니다.</p>
  <div class="row"><button class="secondary" onclick="startQuiz('all')">전체 퀴즈</button><button class="secondary" onclick="startQuiz('wrong')">오답 복습</button></div>
- <p class="muted" style="margin:14px 0 0">단어 데이터는 이 기기의 브라우저에 저장됩니다. 기기 변경 전에는 단어장 메뉴에서 백업을 내보내 주세요.</p>
+ <p class="muted" style="margin:14px 0 0">계정 메뉴에서 클라우드 동기화를 설정할 수 있습니다. 중요한 단어장은 백업도 내보내 주세요.</p>
 </section>
 <section id="review" class="panel hidden"><h2>오늘 복습</h2><p class="muted">복습 예정일이 된 단어를 먼저 학습해 보세요.</p><div id="dueList"></div><button class="primary" style="width:100%;margin-top:13px" onclick="startQuiz('due')">복습 퀴즈 시작</button></section>
 <section id="add" class="panel hidden">
@@ -66,15 +66,17 @@ footer{text-align:center;color:#929bad;font-size:11px;padding:4px 0 20px}
  <div class="row" style="margin-top:14px"><button class="secondary" onclick="exportData()">백업 내보내기</button><button class="secondary" onclick="document.getElementById('importFile').click()">백업 가져오기</button><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(event)"></div>
 </section>
 <section id="quiz" class="panel hidden"><h2 id="quizTitle">단어 퀴즈</h2><p id="quizStatus" class="muted">퀴즈를 선택해 시작하세요.</p><div id="quizArea"><button class="primary" onclick="startQuiz('all')">전체 단어 퀴즈 시작</button></div></section>
-<footer>VocaMate · 매일 조금씩, 오래 기억하기</footer>
+<section id="account" class="panel hidden"><h2>계정 및 클라우드 동기화</h2><p id="cloudStatus" class="muted" aria-live="polite">연결 준비 중</p><div id="loginForm"><label>이메일</label><input id="loginEmail" type="email" autocomplete="email"><label>비밀번호</label><input id="loginPassword" type="password" autocomplete="current-password"><div class="row" style="margin-top:12px"><button class="primary" onclick="authAction('login')">로그인</button><button class="secondary" onclick="authAction('signup')">회원가입</button></div><button class="secondary" style="width:100%;margin-top:10px" onclick="authAction('google')">Google 로그인</button></div><div id="accountActions" class="hidden"><div class="row"><button class="primary" onclick="syncNow()">지금 동기화</button><button class="secondary" onclick="importGuest()">기존 기기 단어 가져오기</button><button class="soft" onclick="logout()">로그아웃</button></div></div><p class="muted">같은 계정으로 로그인하세요. 기존 기기 단어는 가져오기 버튼으로 병합할 수 있습니다. 동기화 완료 후 다른 기기에서 동기화하세요.</p></section><footer>VocaMate · 매일 조금씩, 오래 기억하기</footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
 <script>
 const KEY='vocamate-v1';
 const DAY=24*60*60*1000;
 let words=load(), quizItems=[], quizIndex=0, correct=0, wrong=0, quizMode='all', answered=false;
 function load(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a.map(migrate):[]}catch(e){return []}}
 function migrate(w){return {...w,correct:Number(w.correct)||0,wrong:Number(w.wrong)||0,learned:!!w.learned,intervalDays:Number(w.intervalDays)||0,streak:Number(w.streak)||0,nextReviewAt:Number(w.nextReviewAt)||0}}
-function save(){localStorage.setItem(KEY,JSON.stringify(words));updateStats();renderWords();renderDue()}
+function save(){persistChanges();updateStats();renderWords();renderDue()}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function dueWords(){const now=Date.now();return words.filter(w=>!w.nextReviewAt||w.nextReviewAt<=now).sort((a,b)=>(a.nextReviewAt||0)-(b.nextReviewAt||0))}
 function dateLabel(t){if(!t)return '복습 대기';const d=new Date(t);return d.toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})}
@@ -94,7 +96,7 @@ function addWord(){
 }
 function renderWords(){
  const q=(document.getElementById('search')?.value||'').toLowerCase(),found=words.filter(w=>(w.en+' '+w.ko).toLowerCase().includes(q));
- document.getElementById('wordList').innerHTML=found.length?found.map(w=>`<article class="word"><div class="word-top"><div><strong>${esc(w.en)}</strong> ${w.learned?'<span class="pill ok">암기 완료</span>':''}<p>${esc(w.ko)}</p></div><button class="soft" onclick="speak('${esc(w.en).replace(/'/g,"&#39;")}')">🔊 발음</button></div>${w.example?`<p>${esc(w.example)}</p>`:''}${w.translation?`<p>${esc(w.translation)}</p>`:''}<p class="muted">정답 ${w.correct}회 · 오답 ${w.wrong}회 · 연속 정답 ${w.streak}회 · 다음 복습: ${w.nextReviewAt?dateLabel(w.nextReviewAt):'오늘'}</p><div class="word-actions"><button class="secondary" onclick="toggleLearned(${w.id})">${w.learned?'암기 취소':'암기 완료'}</button><button class="danger" onclick="deleteWord(${w.id})">삭제</button></div></article>`).join(''):'<p class="muted">검색 결과가 없습니다. 먼저 단어를 추가해 주세요.</p>';
+ document.getElementById('wordList').innerHTML=found.length?found.map(w=>`<article class="word"><div class="word-top"><div><strong>${esc(w.en)}</strong> ${w.learned?'<span class="pill ok">암기 완료</span>':''}<p>${esc(w.ko)}</p></div><button class="soft" onclick="speak(words.find(x=>x.id===${w.id}).en)">🔊 발음</button></div>${w.example?`<p>${esc(w.example)}</p>`:''}${w.translation?`<p>${esc(w.translation)}</p>`:''}<p class="muted">정답 ${w.correct}회 · 오답 ${w.wrong}회 · 연속 정답 ${w.streak}회 · 다음 복습: ${w.nextReviewAt?dateLabel(w.nextReviewAt):'오늘'}</p><div class="word-actions"><button class="secondary" onclick="toggleLearned(${w.id})">${w.learned?'암기 취소':'암기 완료'}</button><button class="danger" onclick="deleteWord(${w.id})">삭제</button></div></article>`).join(''):'<p class="muted">검색 결과가 없습니다. 먼저 단어를 추가해 주세요.</p>';
 }
 function toggleLearned(id){const w=words.find(x=>x.id===id);if(w){w.learned=!w.learned;save()}}
 function deleteWord(id){if(confirm('이 단어를 삭제할까요?')){words=words.filter(w=>w.id!==id);save()}}
@@ -126,7 +128,43 @@ function answer(correctId,selectedId){
  save();
 }
 function exportData(){const blob=new Blob([JSON.stringify(words,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vocamate-backup.json';a.click();URL.revokeObjectURL(a.href)}
-function importData(e){const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const data=JSON.parse(r.result);if(!Array.isArray(data))throw Error();words=data.map(migrate);save();alert('백업을 가져왔습니다.')}catch(err){alert('올바른 VocaMate 백업 파일이 아닙니다.')}e.target.value=''};r.readAsText(file)}
+function importData(e){const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const data=JSON.parse(r.result);if(!Array.isArray(data))throw Error();words=data.map(migrate).filter(w=>typeof w.en==='string'&&typeof w.ko==='string').map((w,i)=>({...w,id:Date.now()+i}));save();alert('백업을 가져왔습니다.')}catch(err){alert('올바른 VocaMate 백업 파일이 아닙니다.')}e.target.value=''};r.readAsText(file)}
+
+let client=null, user=null, busy=false, switching=false, pending=Object.create(null), baseline=JSON.stringify(words), syncTimer=null;
+const status=t=>document.getElementById('cloudStatus').textContent=t;
+const accountKey=()=>KEY+'-'+user.id;
+const wordKey=w=>w.en.trim();
+function persistChanges(){
+ if(switching)return;
+ if(!user){localStorage.setItem(KEY,JSON.stringify(words));baseline=JSON.stringify(words);return;}
+ const old=new Map(JSON.parse(baseline).map(w=>[wordKey(w),w])), now=new Map(words.map(w=>[wordKey(w),w]));
+ for(const [k,w] of now)if(JSON.stringify(old.get(k))!==JSON.stringify(w))pending[k]={word:w,stamp:new Date().toISOString()};
+ for(const k of old.keys())if(!now.has(k))pending[k]={word:null,stamp:new Date().toISOString()};
+ storeAccount();clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,500);
+}
+function storeAccount(){localStorage.setItem(accountKey(),JSON.stringify(words));localStorage.setItem(accountKey()+'-pending',JSON.stringify(pending));baseline=JSON.stringify(words);}
+function row(w,stamp){return {user_id:user.id,english:w.en,meaning:w.ko,example:w.example||'',translation:w.translation||'',learned:w.learned,correct:w.correct,wrong:w.wrong,streak:w.streak,interval_days:w.intervalDays,next_review_at:w.nextReviewAt?new Date(w.nextReviewAt).toISOString():null,updated_at:stamp};}
+function fromRow(r,id){return migrate({id,en:r.english,ko:r.meaning,example:r.example,translation:r.translation,learned:r.learned,correct:r.correct,wrong:r.wrong,streak:r.streak,intervalDays:r.interval_days,nextReviewAt:r.next_review_at?Date.parse(r.next_review_at):0});}
+async function syncNow(){
+ if(!user||busy||switching)return;busy=true;const uid=user.id;status('동기화 중…');
+ try{
+ for(const [k,op] of Object.entries(pending)){
+ const q=op.word?client.from('words').upsert(row(op.word,op.stamp),{onConflict:'user_id,english'}):client.from('words').delete().eq('user_id',uid).eq('english',k);
+ const {error}=await q;if(error)throw error;if(user?.id!==uid)return;if(pending[k]===op)delete pending[k];storeAccount();
+ }
+ const {data,error}=await client.from('words').select('*').eq('user_id',uid).order('id').limit(1000);if(error)throw error;if(user?.id!==uid)return;
+ if(data.length>=1000)throw Error('1000개 이상 단어는 현재 버전에서 안전하게 조회할 수 없습니다.');if(Object.keys(pending).length){status('저장 대기 중');return;}
+ if(!document.getElementById('quiz').classList.contains('hidden')){status('업로드 완료 · 퀴즈 종료 후 목록 갱신');return;}
+ const ids=new Map(words.map(w=>[wordKey(w),w.id]));let next=Date.now();words=data.map(r=>fromRow(r,ids.get(r.english)??next++));storeAccount();updateStats();renderWords();renderDue();status('동기화 완료 · '+new Date().toLocaleTimeString('ko-KR'));
+ }catch(e){status('동기화 실패: '+e.message+' · 기기 기록은 유지됩니다.');}finally{busy=false;if(user?.id===uid&&Object.keys(pending).length&&navigator.onLine){/* retry on focus or manual */}}
+}
+async function authAction(mode){if(!client)return;try{let result;const email=document.getElementById('loginEmail').value.trim(),password=document.getElementById('loginPassword').value;const redirectTo=location.origin+location.pathname.replace(/index\.html$/,'');if(mode==='google')result=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo}});else if(mode==='signup')result=await client.auth.signUp({email,password,options:{emailRedirectTo:redirectTo}});else result=await client.auth.signInWithPassword({email,password});if(result.error)throw result.error;document.getElementById('loginPassword').value='';if(mode==='signup'&&!result.data.session)status('인증 이메일을 확인하세요.');}catch(e){status(e.message);}}
+function setSession(session){const next=session?.user||null;if(next?.id===user?.id)return;switching=true;user=next;quizItems=[];showTab('account');if(user){try{words=JSON.parse(localStorage.getItem(accountKey())||'[]').map(migrate);pending=Object.assign(Object.create(null),JSON.parse(localStorage.getItem(accountKey()+'-pending')||'{}'));}catch(e){words=[];pending=Object.create(null);}status('로그인: '+(user.email||'Google'));}else{words=load();pending=Object.create(null);status('로그아웃 · 기기 단어장');}baseline=JSON.stringify(words);document.getElementById('loginForm').classList.toggle('hidden',!!user);document.getElementById('accountActions').classList.toggle('hidden',!user);updateStats();renderWords();renderDue();switching=false;if(user)setTimeout(syncNow,0);}
+async function logout(){if(busy){status('동기화가 끝난 뒤 로그아웃하세요.');return;}if(Object.keys(pending).length&&!confirm('아직 동기화되지 않은 기록이 있습니다. 로그아웃할까요?'))return;const {error}=await client.auth.signOut();if(error)status(error.message);}
+async function importGuest(){if(!user||busy)return;await syncNow();if(!document.getElementById('cloudStatus').textContent.startsWith('동기화 완료'))return;const guest=load();let n=0;for(const w of guest){if(!words.some(x=>x.en.toLowerCase()===w.en.toLowerCase())){words.push({...w,id:Date.now()+n++});}}save();status(n+'개 가져옴 · 동기화 대기');}
+if(window.supabase&&window.VOCAMATE_CONFIG?.url&&window.VOCAMATE_CONFIG?.key&&!window.VOCAMATE_CONFIG.key.includes('YOUR_')){try{client=window.supabase.createClient(window.VOCAMATE_CONFIG.url,window.VOCAMATE_CONFIG.key);client.auth.onAuthStateChange((event,session)=>{setTimeout(()=>setSession(session),0)});status('로그인하세요.');}catch(e){status(e.message);}}else status('Supabase 설정 파일 또는 인터넷 연결을 확인하세요.');
+window.addEventListener('focus',syncNow);window.addEventListener('online',syncNow);
+
 updateStats();renderWords();renderDue();
 if('serviceWorker'in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(reg=>reg.update()).catch(()=>{}))}
 </script>
