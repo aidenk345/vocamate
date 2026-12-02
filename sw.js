@@ -1,5 +1,5 @@
-const CACHE='vocamate-cache-v5-preview1';
-self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(['./index.html','./supabase-config.js','./manifest.webmanifest']);await self.skipWaiting();})()));
+const CACHE='vocamate-cache-v5-preview2.1';
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(['./index.html','./supabase-config.js','./manifest.webmanifest'].map(x=>new Request(new URL(x,self.registration.scope),{cache:'reload'})));await self.skipWaiting();})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('vocamate-cache-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
 self.addEventListener('message',e=>{if(e.data==='ACTIVATE')self.skipWaiting();});
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==self.location.origin||!u.pathname.startsWith(new URL(self.registration.scope).pathname))return;if(r.mode==='navigate'){e.respondWith((async()=>{try{const res=await fetch(r,{cache:'no-store'});if(res.ok)return res;throw Error('HTTP');}catch{return (await caches.open(CACHE)).match('./index.html');}})());return;}e.respondWith((async()=>{try{return await fetch(r,{cache:'no-cache'});}catch{return (await (await caches.open(CACHE)).match(r))||Response.error();}})());});
