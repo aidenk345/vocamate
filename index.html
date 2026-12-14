@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html data-mate26="voca" lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -266,4 +266,4 @@ function backup5(){download4({words,quiz:{sessions:sessions44,active:active44}},
 async function update5(){const out=document.getElementById('updateStatus5');try{if(!navigator.serviceWorker)throw Error('지원되지 않는 환경');const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();if(reg.installing){out.textContent='업데이트 설치 중입니다. 잠시 후 다시 확인하세요.';return;}if(reg.waiting){reg.waiting.postMessage('ACTIVATE');out.textContent='새 버전 적용 중. 잠시 후 다시 열어 주세요.';return;}out.textContent='서버에서 최신 화면을 다시 불러옵니다.';location.reload();}catch(e){out.textContent='업데이트 확인 실패: '+e.message;}}
 if('serviceWorker'in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}))}
 </script>
-</body></html>
+</body><script type="module" src="mate26.js"></script></html>
